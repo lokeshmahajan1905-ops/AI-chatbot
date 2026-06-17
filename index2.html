@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Got - Multi-Purpose Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 800px;
+            height: 90vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .persona-tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .persona-tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #6c757d;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+
+        .persona-tab:hover {
+            background: #e9ecef;
+        }
+
+        .persona-tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .chat-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+        }
+
+        .chat-header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .chat-log {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.5;
+            font-size: 15px;
+        }
+
+        /* Added some basic HTML formatting support in CSS for richer answers */
+        .message-content strong {
+            font-weight: 600;
+        }
+        
+        .message-content ul {
+            margin-top: 5px;
+            margin-left: 20px;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-input-area {
+            padding: 20px;
+            background: white;
+            border-top: 2px solid #e9ecef;
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .send-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-button:active {
+            transform: translateY(0);
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 10px 16px;
+            background: white;
+            border-radius: 18px;
+            border-bottom-left-radius: 4px;
+            width: fit-content;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #667eea;
+            margin: 0 2px;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+            30% { transform: translateY(-10px); opacity: 1; }
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #667eea; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #764ba2; }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="persona-tabs">
+            <button class="persona-tab active" data-persona="student">🎓 Student Helper</button>
+            <button class="persona-tab" data-persona="hospital">🏥 Hospital Navigator</button>
+            <button class="persona-tab" data-persona="farmer">🌾 Agri-Bot</button>
+        </div>
+        
+        <div class="chat-header">
+            <h1 id="persona-title">Student Helper</h1>
+            <p id="persona-subtitle">Your academic companion</p>
+        </div>
+        
+        <div class="chat-log" id="chatLog">
+            <div class="typing-indicator" id="typingIndicator">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+        
+        <div class="chat-input-area">
+            <input 
+                type="text" 
+                class="chat-input" 
+                id="userInput" 
+                placeholder="Type your message here..."
+                autocomplete="off"
+            >
+            <button class="send-button" id="sendButton">Send</button>
+        </div>
+    </div>
+
+    <script>
+        let currentPersona = 'student';
+        let userName = '';
+        
+        // Helper to get random item from array for varied responses
+        const randomResponse = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+        const personaConfig = {
+            student: {
+                title: 'Student Helper',
+                subtitle: 'Your academic companion',
+                welcome: 'Hello! I\'m your Student Helper. I can assist you with information about <strong>exams, schedules, library resources, tuition, housing, and campus life</strong>. What would you like to know?'
+            },
+            hospital: {
+                title: 'Hospital Navigator',
+                subtitle: 'Guiding you through healthcare',
+                welcome: 'Welcome to Hospital Navigator. I\'m here to help you with <strong>admissions, emergency services, pharmacy, visiting hours, and lab results</strong>. How can I assist you today?'
+            },
+            farmer: {
+                title: 'Agri-Bot',
+                subtitle: 'Your farming assistant',
+                welcome: 'Greetings! I\'m Agri-Bot. I can help with questions about <strong>fertilizers, pest control, equipment, market prices, and soil health</strong>. What farming topic can I help you with?'
+            }
+        };
+
+        function switchPersona(persona) {
+            currentPersona = persona;
+            userName = ''; // Reset user context on switch
+            
+            document.querySelectorAll('.persona-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelector(`[data-persona="${persona}"]`).classList.add('active');
+            
+            document.getElementById('persona-title').textContent = personaConfig[persona].title;
+            document.getElementById('persona-subtitle').textContent = personaConfig[persona].subtitle;
+            
+            document.getElementById('chatLog').innerHTML = '<div class="typing-indicator" id="typingIndicator"><span></span><span></span><span></span></div>';
+            
+            addBotMessage(personaConfig[persona].welcome);
+        }
+
+        function addMessage(content, isUser) {
+            const chatLog = document.getElementById('chatLog');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            // Changed from textContent to innerHTML to support rich text formatting (bolding, lists) 
+            // without changing the overall UI/UX structure.
+            contentDiv.innerHTML = content;
+            
+            messageDiv.appendChild(contentDiv);
+            chatLog.appendChild(messageDiv);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+
+        function addBotMessage(content) {
+            const typingIndicator = document.getElementById('typingIndicator');
+            typingIndicator.style.display = 'block';
+            chatLog.scrollTop = chatLog.scrollHeight;
+            
+            // Simulate natural typing delay
+            setTimeout(() => {
+                typingIndicator.style.display = 'none';
+                addMessage(content, false);
+            }, 600 + Math.random() * 400); // Random delay between 600ms and 1000ms
+        }
+
+        // A centralized knowledge base mapping keywords to rich responses
+        const knowledgeBase = {
+            general: [
+                {
+                    keywords: ['hi', 'hello', 'hey', 'greetings', 'morning', 'afternoon', 'evening'],
+                    responses: [
+                        "Hello there! How can I help you today?",
+                        "Hi! What's on your mind?",
+                        "Greetings! How may I assist you?"
+                    ]
+                },
+                {
+                    keywords: ['how are you', 'how do you do', 'how are things'],
+                    responses: [
+                        "I'm operating perfectly, thank you for asking! How can I help you?",
+                        "I'm just a digital assistant, but I'm doing great! What can I answer for you?"
+                    ]
+                },
+                {
+                    keywords: ['thank you', 'thanks', 'appreciate it'],
+                    responses: [
+                        "You're very welcome! Let me know if you need anything else.",
+                        "Happy to help!",
+                        "Anytime! Is there anything else on your mind?"
+                    ]
+                },
+                {
+                    keywords: ['bye', 'goodbye', 'see you', 'farewell'],
+                    responses: [
+                        "Goodbye! Have a wonderful day.",
+                        "Take care! Feel free to return if you have more questions."
+                    ]
+                }
+            ],
+            student: [
+                {
+                    keywords: ['exam', 'test', 'quiz', 'midterm', 'final'],
+                    response: "<strong>Exams & Testing:</strong><br>Check your student portal for your specific schedule. Most exams are held in the main examination halls. Make sure to bring your student ID and arrive 15 minutes early."
+                },
+                {
+                    keywords: ['schedule', 'timetable', 'class', 'lecture'],
+                    response: "<strong>Class Schedules:</strong><br>Your schedule is available on the student portal. Classes generally run Mon-Fri, 8 AM to 6 PM. Download our mobile app for real-time room change notifications!"
+                },
+                {
+                    keywords: ['library', 'book', 'study', 'research'],
+                    response: "<strong>Library Services:</strong><br>Open Mon-Fri: 7 AM - 10 PM, Weekends: 9 AM - 8 PM. We offer online study room booking and access to digital journals. The 3rd floor is the designated quiet study zone."
+                },
+                {
+                    keywords: ['tuition', 'fee', 'payment', 'cost', 'financial aid'],
+                    response: "<strong>Tuition & Billing:</strong><br>Please visit the Bursar's Office on the 2nd floor of the Admin building. Payment deadlines are at the start of each semester. For scholarships or payment plans, contact the Financial Aid Office."
+                },
+                {
+                    keywords: ['course', 'registration', 'enroll', 'advisor'],
+                    response: "<strong>Registration:</strong><br>Registration opens mid-semester for the upcoming term. Log into the portal to enroll. <em>Tip:</em> Meet with your academic advisor first to ensure you meet prerequisites!"
+                },
+                {
+                    keywords: ['housing', 'dorm', 'residence', 'roommate'],
+                    response: "<strong>Student Housing:</strong><br>The Residence Life office handles dorm assignments. Standard dorms include a bed, desk, and wardrobe. Applications for next year open in March!"
+                },
+                {
+                    keywords: ['club', 'activity', 'sports', 'greek'],
+                    response: "<strong>Campus Life:</strong><br>We have over 100 student organizations! Visit the Student Union building or check the campus events calendar online to find clubs, intramural sports, and Greek life events."
+                },
+                {
+                    keywords: ['grade', 'gpa', 'transcript', 'fail', 'pass'],
+                    response: "<strong>Grades & Transcripts:</strong><br>Final grades are posted to the portal two weeks after exams conclude. You can request official transcripts through the Registrar's Office page."
+                },
+                {
+                    keywords: ['counsel', 'mental', 'health', 'clinic', 'sick'],
+                    response: "<strong>Health & Wellness:</strong><br>The Campus Health Clinic and Counseling Center are free for students. Walk-ins are welcome from 9 AM to 4 PM, or call the 24/7 student wellness hotline for immediate support."
+                }
+            ],
+            hospital: [
+                {
+                    keywords: ['emergency', 'urgent', 'critical', 'heart attack', 'stroke', 'pain'],
+                    response: "🚨 <strong>EMERGENCY:</strong><br>If this is a medical emergency, go directly to the ER (Red Entrance) or <strong>call 911 immediately</strong>. The ER is open 24/7. Do not wait!"
+                },
+                {
+                    keywords: ['admission', 'admit', 'check in', 'pre-admit'],
+                    response: "<strong>Admissions:</strong><br>Proceed to the Ground Floor Admissions Desk. Please bring:<ul><li>Photo ID</li><li>Insurance Card</li><li>Physician's Orders (if applicable)</li></ul>"
+                },
+                {
+                    keywords: ['insurance', 'coverage', 'billing', 'pay', 'medicare'],
+                    response: "<strong>Billing & Insurance:</strong><br>We accept most major plans including Medicare/Medicaid. Visit the Financial Counselors on the 2nd floor to discuss payment options, charity care, or itemized bills."
+                },
+                {
+                    keywords: ['visiting', 'visitor', 'visit', 'hours', 'guest'],
+                    response: "<strong>Visitor Policy:</strong><br>Visiting hours are <strong>10 AM to 8 PM daily</strong>. Max 2 visitors per room. All guests must get a badge at the main lobby. (ICU and Maternity have restricted hours)."
+                },
+                {
+                    keywords: ['appointment', 'schedule', 'doctor', 'reschedule'],
+                    response: "<strong>Appointments:</strong><br>To schedule or change an appointment, call (555) 123-4567 or use the MyHealth Patient Portal. Please arrive 15 minutes prior to your scheduled time."
+                },
+                {
+                    keywords: ['pharmacy', 'medication', 'prescription', 'refill'],
+                    response: "<strong>Pharmacy Services:</strong><br>The outpatient pharmacy is located near the main exit, open 8 AM - 8 PM. They can fill discharge prescriptions immediately so you don't have to stop on the way home."
+                },
+                {
+                    keywords: ['cafeteria', 'food', 'coffee', 'eat', 'dining'],
+                    response: "<strong>Dining Options:</strong><br>The main cafeteria (Basement Level) is open 6 AM - 9 PM. A 24/7 coffee shop and vending machines are located near the main lobby."
+                },
+                {
+                    keywords: ['lab', 'blood', 'test result', 'xray', 'mri'],
+                    response: "<strong>Labs & Imaging:</strong><br>Routine blood work is done on the 1st floor (Walk-ins welcome). Test results will be posted directly to your secure online Patient Portal within 24-48 hours."
+                },
+                {
+                    keywords: ['wheelchair', 'accessibility', 'handicap'],
+                    response: "<strong>Accessibility:</strong><br>Wheelchairs are available free of charge at all main entrances. If you need a volunteer escort, please ask the front desk reception upon arrival."
+                }
+            ],
+            farmer: [
+                {
+                    keywords: ['pest', 'insect', 'bug', 'aphid', 'worm', 'borer'],
+                    response: "<strong>Pest Control (IPM):</strong><br>Use Integrated Pest Management. Introduce beneficial insects (like ladybugs), practice crop rotation, and use neem oil. If chemical pesticides are needed, check local EPA approvals first."
+                },
+                {
+                    keywords: ['fertilizer', 'nutrient', 'manure', 'npk', 'nitrogen'],
+                    response: "<strong>Fertilizer Management:</strong><br>Always start with a <strong>soil test</strong>. NPK needs vary by growth stage:<br>- Nitrogen: Vegetative growth<br>- Phosphorus: Roots & blooms<br>- Potassium: Overall hardiness"
+                },
+                {
+                    keywords: ['irrigation', 'water', 'drought', 'rain'],
+                    response: "<strong>Water Management:</strong><br>Drip irrigation is highly recommended for row crops to save water. Water deeply in the early morning to prevent evaporation and fungal diseases."
+                },
+                {
+                    keywords: ['soil', 'ph', 'compost', 'till', 'erosion'],
+                    response: "<strong>Soil Health:</strong><br>Aim for a pH of 6.0-7.0 for most crops. Improve soil structure by planting cover crops (like clover), adding compost, and practicing minimal-till farming to prevent erosion."
+                },
+                {
+                    keywords: ['equipment', 'tractor', 'combine', 'plow', 'machine'],
+                    response: "<strong>Equipment & Maintenance:</strong><br>Routine maintenance saves money. Check oil, hydraulic fluids, and tire pressure weekly. For expensive implements, consider local equipment-sharing co-ops."
+                },
+                {
+                    keywords: ['market', 'price', 'sell', 'profit', 'yield'],
+                    response: "<strong>Market Prices:</strong><br>Commodity prices fluctuate daily. Check the USDA daily reports or your local agricultural extension. Consider forward contracting to lock in prices before harvest."
+                },
+                {
+                    keywords: ['livestock', 'cow', 'pig', 'chicken', 'poultry', 'cattle'],
+                    response: "<strong>Livestock:</strong><br>Ensure adequate clean water, balanced feed rations, and proper fencing. Practice rotational grazing to maintain pasture health. Keep up with required vaccinations!"
+                },
+                {
+                    keywords: ['organic', 'sustainable', 'eco'],
+                    response: "<strong>Organic Farming:</strong><br>Transitioning to certified organic takes 3 years. You must avoid synthetic fertilizers/pesticides and keep detailed logs. The profit margins are often higher due to premium pricing."
+                },
+                {
+                    keywords: ['subsidy', 'grant', 'loan', 'government'],
+                    response: "<strong>Financial Assistance:</strong><br>The Farm Service Agency (FSA) offers low-interest operating loans and conservation grants. Visit your local USDA office to apply for crop insurance and subsidy programs."
+                }
+            ]
+        };
+
+        function checkKnowledgeBase(input, kbArray) {
+            for (let item of kbArray) {
+                if (item.keywords.some(kw => input.includes(kw))) {
+                    return item.responses ? randomResponse(item.responses) : item.response;
+                }
+            }
+            return null;
+        }
+
+        function generateResponse(userInput, persona) {
+            const input = userInput.toLowerCase().trim();
+            const greetingName = userName ? `<strong>${userName}</strong>, ` : '';
+            
+            // 1. Identity & Name Learning
+            if (!userName && (input.includes('my name is') || input.includes('i am ') || input.includes("i'm "))) {
+                const nameMatch = input.match(/(?:my name is|i am|i'm)\s+([a-z]+)/i);
+                if (nameMatch) {
+                    userName = nameMatch[1].charAt(0).toUpperCase() + nameMatch[1].slice(1);
+                    return `Nice to meet you, <strong>${userName}</strong>! How can I assist you today?`;
+                }
+            }
+            
+            if (userName && (input.includes('what') || input.includes('who')) && input.includes('my name')) {
+                return `Your name is <strong>${userName}</strong>. Is there anything else I can help you with?`;
+            }
+
+            // 2. Check General Conversation Intents (Hi, Bye, Thanks)
+            let generalResponse = checkKnowledgeBase(input, knowledgeBase.general);
+            if (generalResponse) {
+                return generalResponse;
+            }
+
+            // 3. Check Persona-Specific Knowledge Base
+            let personaResponse = checkKnowledgeBase(input, knowledgeBase[persona]);
+            if (personaResponse) {
+                // Prepend the user's name if we know it, for a personal touch
+                return greetingName + personaResponse;
+            }
+            
+            // 4. Dynamic Fallback responses based on persona
+            const fallbacks = {
+                student: [
+                    "I'm not quite sure about that. Try asking me about exams, housing, library hours, tuition, or campus clubs!",
+                    "That's outside my current knowledge. You can check the Student Handbook online, or ask me about courses, grades, or scheduling.",
+                    "Could you rephrase that? I'm best at answering questions regarding academic life, housing, and campus services."
+                ],
+                hospital: [
+                    "I don't have that information. Try asking about hospital admissions, emergency services, pharmacy, or visiting hours.",
+                    "I didn't quite catch that. Would you like to know about billing, finding a department, or lab results?",
+                    "If it is a medical emergency, please call 911. Otherwise, try rephrasing your question about hospital services."
+                ],
+                farmer: [
+                    "I'm not familiar with that topic. Try asking about soil health, pest control, fertilizers, or livestock.",
+                    "Could you say that differently? I can help with equipment, market prices, organic farming, and irrigation.",
+                    "That's a new one for me! Ask me about crop management, government grants, or weather prep instead."
+                ]
+            };
+
+            return randomResponse(fallbacks[persona]);
+        }
+
+        function handleUserInput() {
+            const input = document.getElementById('userInput');
+            const userMessage = input.value.trim();
+            
+            if (userMessage === '') return;
+            
+            // Sanitize user input slightly before displaying to prevent basic HTML injection
+            const safeMessage = userMessage.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            
+            addMessage(safeMessage, true);
+            input.value = '';
+            
+            const response = generateResponse(userMessage, currentPersona);
+            addBotMessage(response);
+        }
+
+        document.querySelectorAll('.persona-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                switchPersona(tab.dataset.persona);
+            });
+        });
+
+        document.getElementById('sendButton').addEventListener('click', handleUserInput);
+        
+        document.getElementById('userInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleUserInput();
+            }
+        });
+
+        // Initialize first persona
+        switchPersona('student');
+    </script>
+</body>
+</html>
